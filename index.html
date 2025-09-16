@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Esteban ❤️ Val</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root { --canvas-w: 600px; --canvas-h: 400px; }
+    body{
+      margin:0;
+      background:#222;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      font-family:"Press Start 2P", monospace;
+      color:#fff;
+      padding:20px 0;
+    }
+
+    /* contenedor del juego: mantiene todo relativo */
+    .game-container{
+      position: relative;
+      width: var(--canvas-w);
+      height: var(--canvas-h);
+    }
+
+    canvas{
+      display:block;
+      background:#3a6d3a;
+      image-rendering: pixelated;
+      border:4px solid #fff;
+    }
+
+    /* VIÑETA (ahora dentro del contenedor, flota encima del canvas) */
+    .speech{
+      position: absolute;
+      top: 24px;               /* flota sobre las cabezas */
+      left: 50%;
+      transform: translateX(-50%);
+      box-sizing: border-box;
+      width: 480px;
+      max-width: calc(var(--canvas-w) - 40px);
+      padding: 12px 14px;
+      background: #fff;        /* fondo blanco */
+      color: #000;             /* letras negras */
+      border: 3px solid #000;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+      z-index: 20;
+      white-space: pre-wrap;        /* respeta saltos y espacios */
+      overflow-wrap: break-word;    /* permite quiebres si es necesario */
+      word-wrap: break-word;
+      line-height: 1.3;
+      border-radius: 6px;
+    }
+
+    /* Botones de opciones (debajo de la viñeta; dentro del contenedor) */
+    .choices{
+      position: absolute;
+      top: 120px; /* debajo de la viñeta */
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      z-index: 21;
+      text-align:center;
+      width:100%;
+      pointer-events: auto;
+    }
+    .choices button{
+      padding:10px 18px;
+      margin:6px;
+      background:#ff69b4;
+      color:#fff;
+      border:3px solid #fff;
+      cursor:pointer;
+      font-family:"Press Start 2P";
+      font-size:12px;
+      border-radius:6px;
+    }
+    .choices button:hover{ background:#ff4081; }
+
+    /* Mensajes finales fuera del canvas */
+    #mensajeFinal, #teQuiero {
+      margin-top:14px;
+      width:480px;
+      text-align:center;
+      font-size:12px;
+      line-height:1.4;
+    }
+    #teQuiero { color:#ff4d6d; font-size:14px; margin-top:8px; }
+    a { color:#ff4081; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+
+    <!-- Viñeta flotante -->
+    <div id="speech" class="speech"></div>
+
+    <!-- Opciones que se muestran debajo de la viñeta -->
+    <div id="choices" class="choices"></div>
+  </div>
+
+  <div id="mensajeFinal"></div>
+  <div id="teQuiero"></div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const esteban = { x: 100, y: 250, nombre: 'Esteban' };
+    const val = { x: 430, y: 250, nombre: 'Val' };
+
+    let avion = { x: esteban.x + 40, y: esteban.y - 40, size: 10, flying: true };
+
+    // textos y opciones
+    const dialogos = [
+      {
+        texto: 'Esteban: "Te extraño, quiero que volvamos a estar bien, han sido días muy tensos... ¿quieres?"',
+        opciones: ['Por favor síi 💌']
+      },
+      {
+        texto: 'Esteban: "¿Te puedo llamar y darnos mucho amor? 💖"',
+        opciones: ['Sí, quiero 💕', 'Claro que sí 💖']
+      }
+    ];
+    let dialogoIndex = 0;
+
+    /* DIBUJO RETRO (pixelado simple) */
+    function dibujarPersonaje(x,y,color,femenino=false,nombre){
+      // cuerpo
+      ctx.fillStyle = color;
+      ctx.fillRect(x,y,40,60);
+      // cabeza (piel)
+      ctx.fillStyle = '#ffe0bd';
+      ctx.fillRect(x+5, y-25, 30, 25);
+      if(femenino){
+        // pelo largo detrás y un poco sobre la frente, dejando cara visible
+        ctx.fillStyle = 'brown';
+        ctx.fillRect(x, y-25, 40, 22);   // bloque pelo arriba
+        ctx.fillStyle = '#ffe0bd';
+        ctx.fillRect(x+8, y-22, 24, 18); // rostro visible (más pequeño para dejar pelo lateral)
+      } else {
+        // pelo corto
+        ctx.fillStyle = '#000';
+        ctx.fillRect(x+5, y-25, 30, 10);
+      }
+      // nombre
+      ctx.fillStyle = '#fff';
+      ctx.font = "10px 'Press Start 2P'";
+      ctx.fillText(nombre, x, y + 80);
+    }
+
+    function dibujarAvion(){
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.moveTo(avion.x, avion.y);
+      ctx.lineTo(avion.x - avion.size, avion.y + avion.size);
+      ctx.lineTo(avion.x + avion.size, avion.y + avion.size);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function actualizar(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      dibujarPersonaje(esteban.x, esteban.y, 'blue', false, esteban.nombre);
+      dibujarPersonaje(val.x, val.y, 'pink', true, val.nombre);
+      if(avion.flying){
+        dibujarAvion();
+        avion.x += 2;
+        if(avion.x > val.x) {
+          avion.flying = false;
+          mostrarDialogo();
+        }
+      }
+    }
+
+    /* MÁQUINA DE ESCRIBIR - lenta */
+    function typeWriter(texto, element, speed, callback){
+      let i = 0;
+      element.textContent = '';
+      function escribir(){
+        if(i < texto.length){
+          element.textContent += texto.charAt(i);
+          i++;
+          setTimeout(escribir, speed);
+        } else {
+          if(callback) callback();
+        }
+      }
+      escribir();
+    }
+
+    /* Mostrar viñeta + opciones */
+    function mostrarDialogo(){
+      const speech = document.getElementById('speech');
+      const choices = document.getElementById('choices');
+      speech.style.display = 'block';
+      choices.style.display = 'none';
+      // limpiamos choices
+      choices.innerHTML = '';
+
+      // escribimos lentamente
+      typeWriter(dialogos[dialogoIndex].texto, speech, 50, () => {
+        // una vez escrito, dibujamos botones según opciones
+        dialogos[dialogoIndex].opciones.forEach(op => {
+          const btn = document.createElement('button');
+          btn.textContent = op;
+          btn.onclick = () => {
+            // si es la última viñeta -> respuesta final
+            if(dialogoIndex === dialogos.length - 1){
+              speech.style.display = 'none';
+              choices.style.display = 'none';
+              document.getElementById('mensajeFinal').innerHTML =
+                'Okay 💕, antes de llamarte quiero que escuches esta canción.<br>' +
+                'Te la dedico: <a href="https://www.youtube.com/watch?v=0A4lC5sN7xI" target="_blank">🎵 La correcta – Morat & Nabález</a>';
+              document.getElementById('teQuiero').textContent = 'Te quiero ❤️';
+            } else {
+              // pasar a la siguiente viñeta (por ejemplo, primer botón -> siguiente pregunta)
+              dialogoIndex++;
+              // limpiamos la viñeta y llamamos a mostrarDialogo() con pequeña pausa
+              speech.textContent = '';
+              choices.style.display = 'none';
+              setTimeout(() => mostrarDialogo(), 350);
+            }
+          };
+          choices.appendChild(btn);
+        });
+        choices.style.display = 'block';
+      });
+    }
+
+    // loop de animación
+    setInterval(actualizar, 30);
+  </script>
+</body>
+</html>
